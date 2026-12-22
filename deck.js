@@ -7,9 +7,8 @@
   let cur = -1, step = 0, k = 1, timers = [], run = 0; const raf = {};
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  /* later / every / loop stop by themselves when the slide changes */
+  /* later / every stop by themselves when the slide changes */
   const later = (ms, f) => STILL ? f() : timers.push(setTimeout(f, ms)), every = (ms, f) => { if (!STILL) timers.push(setInterval(f, ms)); };
-  const loop = f => { const id = run; const t = now => { if (id !== run) return; f(now); if (!STILL) requestAnimationFrame(t); }; requestAnimationFrame(t); };
   const tween = (key, ms, f, done) => { cancelAnimationFrame(raf[key]); if (STILL || document.hidden) { f(1); done && done(); return; } const t0 = performance.now(); const t = now => { const u = clamp((now - t0) / ms, 0, 1); f(ease(u)); if (u < 1) raf[key] = requestAnimationFrame(t); else done && done(); }; raf[key] = requestAnimationFrame(t); };
   const mk = (p, t, a = {}, x) => { const n = document.createElementNS("http://www.w3.org/2000/svg", t); for (const i in a) n.setAttribute(i, a[i]); if (x != null) n.textContent = x; p.append(n); return n; };
   const press = (l, i) => l.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
@@ -47,18 +46,6 @@
   const byId = Object.fromEntries(SET.map(p => [p.id, p])), IMG = {}, name = p => p.artist.replace(" (Wikimedia Commons)", "");
   const img = id => IMG[id] || (IMG[id] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = PX[id]; }));      /* PX: small copies inside pixels.js, so the canvases also work from a folder without a server */
   const cover = (im, w, h, z = 1, fx = .5, fy = .5) => { const s = Math.min(im.width / w, im.height / h) / z, sw = w * s, sh = h * s; return [clamp(im.width * fx - sw / 2, 0, im.width - sw), clamp(im.height * fy - sh / 2, 0, im.height - sh), sw, sh]; };
-
-  /* ---------------- 1 · cover: every look brings the painting closer ---------------- */
-  hooks.cover = { async enter() {
-    const id = run, cv = $("#coverCv"), c = cv.getContext("2d"), W = cv.width, H = cv.height, LIST = ["e4", "a2", "e3", "a4"], ims = await Promise.all(LIST.map(img)); if (id !== run) return;
-    const small = document.createElement("canvas"), sc = small.getContext("2d", { willReadFrequently: true }), CELL = [150, 64, 26], HOLD = 1500, MOVE = 900, FULL = 2600, CYC = 3 * HOLD + 3 * MOVE + FULL, paper = css("--paper-2"); let t0 = 0, last = "";
-    loop(now => { t0 = t0 || now; const T = STILL ? HOLD + MOVE + 200 : now - t0, n = Math.floor(T / CYC) % LIST.length, t = T % CYC, im = ims[n]; let cell = CELL[0], look = 1, a = 0;
-      if (t > HOLD) { const u = ease(clamp((t - HOLD) / MOVE, 0, 1)); cell = lerp(CELL[0], CELL[1], u); look = 2; } if (t > 2 * HOLD + MOVE) { const u = ease(clamp((t - 2 * HOLD - MOVE) / MOVE, 0, 1)); cell = lerp(CELL[1], CELL[2], u); look = 3; } if (t > 3 * HOLD + 2 * MOVE) a = ease(clamp((t - 3 * HOLD - 2 * MOVE) / MOVE, 0, 1));
-      cell = Math.round(cell); const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell); small.width = cols; small.height = rows; sc.drawImage(im, ...cover(im, W, H), 0, 0, cols, rows); const d = sc.getImageData(0, 0, cols, rows).data; c.globalAlpha = 1; c.fillStyle = paper; c.fillRect(0, 0, W, H);
-      if (a < 1) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const p = (y * cols + x) * 4; c.fillStyle = `rgb(${d[p]},${d[p + 1]},${d[p + 2]})`; c.beginPath(); c.arc(x * cell + cell / 2, y * cell + cell / 2, cell * .48, 0, 7); c.fill(); }
-      if (a) { c.globalAlpha = a; c.drawImage(im, ...cover(im, W, H), 0, 0, W, H); }
-      const key = n + "." + look; if (key !== last) { last = key; const p = byId[LIST[n]]; $("#coverCap").textContent = `${name(p)}, ${p.title}, ${p.year}`; $("#coverLook").textContent = `look ${look} of 3`; } });
-  } };
 
   /* ---------------- 2 · three questions, one stays ---------------- */
   hooks.rqs = { step(st) { $(".rqs .mark").style.transform = `translateX(${st * 100}%)`; $$(".rqs > div").forEach((d, i) => { d.classList.toggle("now", i === st); d.classList.toggle("off", i !== st); }); } };
