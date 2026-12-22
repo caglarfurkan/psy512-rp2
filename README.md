@@ -1,14 +1,14 @@
 # Second Looks Change Minds
 
 Research Proposal 2, Group 3, PSY 512 / 412 Visual Cognition, Sabancı University (Fall 2026).
-Interactive slides with a live demo of the experiment, styled with the IBM Carbon Design System.
+Interactive slides with a live demo of the experiment.
 
 - Slides: https://caglarfurkan.github.io/psy512-rp2/
 - Phone version of the demo: https://caglarfurkan.github.io/psy512-rp2/demo/
 
 A proposal only: no data were collected, all values in the figures are invented, and the demo records nothing.
 
-Keys: arrows or space to move, F full screen, D dark theme.
+Keys: arrows or space to move, F full screen.
 
 ## Image credits
 
