@@ -1,7 +1,8 @@
 /* Engine and motion follow the VA430 "Data and Art" deck. Keys: → Space next · ← back · N notes (local copy only) · F full screen · Home / End */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const STILL = /[?&]still/.test(location.search) || matchMedia("(prefers-reduced-motion: reduce)").matches;      /* ?still = no motion, for checking and printing */
+  const MOTION = /[?&]motion/.test(location.search), STILL = /[?&]still/.test(location.search) || (!MOTION && matchMedia("(prefers-reduced-motion: reduce)").matches);      /* ?motion = play the motion even if this computer has animations turned off */
+       /* ?still = no motion, for checking and printing */
   if (STILL) document.documentElement.classList.add("still");
   const stage = $("#stage"), slides = $$(".slide"), modal = $("#modal"), tip = $("#tip"), frame = $("#demo"), hooks = {};
   let cur = -1, step = 0, k = 1, timers = [], run = 0; const raf = {};
@@ -165,7 +166,7 @@
     addEventListener("keydown", e => { if (slides[cur].dataset.hook !== "class" || e.key.toLowerCase() !== "x" || e.repeat) return; if (armed) { clearTimeout(armed); armed = 0; LIVE.clear(); $("#clsState").textContent = info; } else { $("#clsState").textContent = "press X again to delete all answers"; armed = setTimeout(() => { armed = 0; $("#clsState").textContent = info; }, 3000); } }); }
 
   /* ---------------- live demo ---------------- */
-  hooks.demo = { enter() { LIVE.listen(classData); if (!frame.src) frame.src = "demo/index.html"; else frame.contentWindow.postMessage({ reset: 1 }, "*"); } };
+  hooks.demo = { enter() { LIVE.listen(classData); if (!frame.src) frame.src = "demo/index.html" + (MOTION ? "?motion" : ""); else frame.contentWindow.postMessage({ reset: 1 }, "*"); } };
   addEventListener("message", e => { if (e.source !== frame.contentWindow || !e.data) return; const m = e.data.demo; if (m === "next") go(cur + 1); else if (m === "prev") go(cur - 1, true); else if (m === "f") full(); else if (m === "n") notes(); else if (m === "trial" || m === "card") document.body.classList.toggle("in-trial", m === "trial" && slides[cur].dataset.hook === "demo"); });
 
   addEventListener("resize", fit); const byHash = () => { const i = slides.findIndex(s => "#" + s.dataset.n.toLowerCase() === location.hash); go(i < 0 ? 0 : i); }; addEventListener("hashchange", byHash); fit(); byHash();
