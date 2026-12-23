@@ -19,7 +19,7 @@
   const hook = () => hooks[slides[cur].dataset.hook] || {};
   function render(enter) {
     const s = slides[cur]; $$("[data-step]", s).forEach(e => e.classList.toggle("on", +e.dataset.step <= step));
-    if (enter) { slides.forEach((x, i) => x.classList.toggle("active", i === cur)); $("#progress").style.width = (cur + 1) / slides.length * 100 + "%"; $("#count").textContent = s.dataset.n === "Demo" ? "Demo" : s.dataset.n + " / 22"; if ($("#notesPanel")) $("#notesPanel").textContent = (window.NOTES || {})[s.dataset.n] || ""; history.replaceState(null, "", "#" + s.dataset.n.toLowerCase()); }
+    if (enter) { slides.forEach((x, i) => x.classList.toggle("active", i === cur)); $("#progress").style.width = (cur + 1) / slides.length * 100 + "%"; $("#count").textContent = /^[DC]/.test(s.dataset.n) ? s.dataset.n : s.dataset.n + " / 22"; if ($("#notesPanel")) $("#notesPanel").textContent = (window.NOTES || {})[s.dataset.n] || ""; history.replaceState(null, "", "#" + s.dataset.n.toLowerCase()); }
     const h = hook(); if (enter && h.enter) h.enter(step); if (h.step) h.step(step, enter);
   }
   function go(i, end) { i = clamp(i, 0, slides.length - 1); if (i === cur) return; run++; timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; document.body.classList.remove("in-trial"); close(); tip.hidden = true; cur = i; step = end ? maxStep(slides[i]) : 0; if (document.activeElement) document.activeElement.blur(); render(true); }
@@ -154,8 +154,18 @@
     const draw = a => { now = a; a.forEach((l, i) => L[i].p.setAttribute("points", l.map((v, j) => X[j] + "," + y(v)).join(" "))); let last = -99; a.map((l, i) => [y(l[2]) + 8, i]).sort((p, q) => p[0] - q[0]).forEach(([v, i]) => { last = Math.max(v, last + 30); L[i].t.setAttribute("y", last); }); }; const B = $$("#altModes .chip"); B.forEach((b, i) => b.onclick = () => setStep(i));
     hooks.alt = { enter() { draw([0, 1, 2].map(() => [3.4, 3.4, 3.4])); }, step(i) { press(B, i); $("#altCap").textContent = ALT[i][3]; $("#altTag").textContent = i ? "" : "↑ our prediction"; const from = now, to = ALT[i].slice(0, 3); tween("alt", 700, e => draw(to.map((l, a) => l.map((v, b) => lerp(from[a][b], v, e))))); } }; }
 
+  /* ---------------- class · live answers from the phones; X twice deletes them ---------------- */
+  let classData; { const g = $("#fc"), W = 488, y = v => 470 - (v - 1) * 60, avg = l => l.reduce((a, b) => a + b, 0) / l.length; let armed = 0, info = "connecting";
+    const P = ["int", "per", "view"].map((k, i) => { const x0 = 72 + i * (W + 64), xs = [x0 + 90, x0 + 330]; mk(g, "text", { x: x0, y: 36, class: "big" }, DATA[i].n); for (let v = 1; v <= 7; v++) { mk(g, "line", { x1: x0, x2: x0 + W, y1: y(v), y2: y(v), class: v === 1 ? "ax" : "grid" }); mk(g, "text", { x: x0 - 14, y: y(v) + 7, "text-anchor": "end" }, v); }
+      ["before", "after"].forEach((t, j) => mk(g, "text", { x: xs[j], y: 508, "text-anchor": "middle", class: "lbl" }, t)); if (!i) yT(g, 24, y(4), "Liking (1–7)"); return { k, xs, n: mk(g, "text", { x: x0 + W, y: 36, "text-anchor": "end" }), l: mk(g, "g"), m: mk(g, "g") }; });
+    classData = (all, up) => { info = up || all.length ? `${all.length} ${all.length === 1 ? "phone" : "phones"}${up ? ", live" : ", offline"}` : "no connection"; if (!armed) $("#clsState").textContent = info; if (frame.contentWindow) frame.contentWindow.postMessage({ phones: all.length }, "*");
+      P.forEach(p => { const L = all.filter(r => r.g === p.k); p.n.textContent = L.length ? "n = " + L.length : "no answers yet"; p.l.replaceChildren(); p.m.replaceChildren(); L.forEach((r, j) => { const o = (j % 5 - 2) * 5, a = [p.xs[0], y(r.a) + o, p.xs[1], y(r.b) + o]; mk(p.l, "line", { x1: a[0], y1: a[1], x2: a[2], y2: a[3], stroke: "var(--exp-2)", "stroke-width": 3 }); [0, 2].forEach(q => mk(p.l, "circle", { cx: a[q], cy: a[q + 1], r: 6, fill: "var(--exp-2)" })); });
+        if (L.length) { const a = avg(L.map(r => r.a)), b = avg(L.map(r => r.b)), d = Math.round((b - a) * 10) / 10; mk(p.m, "line", { x1: p.xs[0], y1: y(a), x2: p.xs[1], y2: y(b), stroke: "var(--exp)", "stroke-width": 9 }); [[0, a], [1, b]].forEach(([q, v]) => mk(p.m, "circle", { cx: p.xs[q], cy: y(v), r: 12, fill: "var(--exp)" })); mk(p.m, "text", { x: p.xs[1] + 28, y: y(b) + 16, class: "big", style: "font-size:48px" }, d ? fmt(d) : "0.0"); } }); };
+    hooks.class = { enter() { LIVE.listen(classData); } };
+    addEventListener("keydown", e => { if (slides[cur].dataset.hook !== "class" || e.key.toLowerCase() !== "x" || e.repeat) return; if (armed) { clearTimeout(armed); armed = 0; LIVE.clear(); $("#clsState").textContent = info; } else { $("#clsState").textContent = "press X again to delete all answers"; armed = setTimeout(() => { armed = 0; $("#clsState").textContent = info; }, 3000); } }); }
+
   /* ---------------- live demo ---------------- */
-  hooks.demo = { enter() { if (!frame.src) frame.src = "demo/index.html"; else frame.contentWindow.postMessage({ reset: 1 }, "*"); } };
+  hooks.demo = { enter() { LIVE.listen(classData); if (!frame.src) frame.src = "demo/index.html"; else frame.contentWindow.postMessage({ reset: 1 }, "*"); } };
   addEventListener("message", e => { if (e.source !== frame.contentWindow || !e.data) return; const m = e.data.demo; if (m === "next") go(cur + 1); else if (m === "prev") go(cur - 1, true); else if (m === "f") full(); else if (m === "n") notes(); else if (m === "trial" || m === "card") document.body.classList.toggle("in-trial", m === "trial" && slides[cur].dataset.hook === "demo"); });
 
   addEventListener("resize", fit); const byHash = () => { const i = slides.findIndex(s => "#" + s.dataset.n.toLowerCase() === location.hash); go(i < 0 ? 0 : i); }; addEventListener("hashchange", byHash); fit(); byHash();

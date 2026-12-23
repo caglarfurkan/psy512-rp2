@@ -6,7 +6,7 @@ Interactive slides with a live demo of the experiment.
 - Slides: https://caglarfurkan.github.io/psy512-rp2/
 - Phone version of the demo: https://caglarfurkan.github.io/psy512-rp2/demo/
 
-A proposal only: no data were collected, all values in the figures are invented, and the demo records nothing.
+A proposal only: no data were collected, all values in the figures are invented, and the phone demo only sends a group and two ratings, without names, for a live class result.
 
 Keys: arrows or space to move, F full screen.
 
