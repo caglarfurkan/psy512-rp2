@@ -100,4 +100,3 @@ svg .ln { fill: none; stroke-width: 6; stroke-linejoin: round; stroke-linecap: r
 .view { display: grid; grid-template-columns: auto 420px; gap: 64px; align-items: end; animation: rise .5s var(--move); } .view img { max-width: 1160px; max-height: 860px; } .view .h3 { font-size: 64px; } .credits { width: 1664px; } .credits > div { columns: 2; column-gap: 64px; margin-top: 32px; } .credits p { font: 400 24px/1.4 var(--body); margin-bottom: 16px; break-inside: avoid; }
 #demo { position: absolute; inset: 0; width: 1920px; height: 1080px; border: 0; background: #161616; }
 .still *, .still *::before { animation-duration: .001s !important; animation-delay: 0s !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { * { animation-duration: .001s !important; animation-delay: 0s !important; transition: none !important; } }
